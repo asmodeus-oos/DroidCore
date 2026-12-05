@@ -1,0 +1,28 @@
+import SwiftUI
+
+struct ContentView: View {
+    @State private var selection: Route? = .overview
+
+    var body: some View {
+        NavigationSplitView {
+            List(Route.allCases, selection: $selection) { route in
+                Label(route.title, systemImage: route.systemImage)
+                    .tag(route)
+            }
+            .navigationTitle("DroidCore")
+        } detail: {
+            if let selection {
+                VStack {
+                    Text(selection.title)
+                        .font(.largeTitle.bold())
+                    Text("Feature module placeholder")
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Text("Select a section")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}

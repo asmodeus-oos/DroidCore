@@ -1,0 +1,20 @@
+# Rust
+/target
+Cargo.lock
+
+# Swift
+.build
+.swiftpm
+*.xcodeproj
+*.xcworkspace
+
+# Android
+.gradle
+.kotlin
+/local.properties
+/.idea
+**/build/
+/captures
+
+# OS
+.DS_Store

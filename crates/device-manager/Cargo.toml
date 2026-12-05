@@ -1,0 +1,10 @@
+[package]
+name = "device-manager"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "device_manager"
+path = "src/lib.rs"
+
+[dependencies]

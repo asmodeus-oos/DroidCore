@@ -1,0 +1,10 @@
+[package]
+name = "droidcore-core"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "droidcore_core"
+path = "src/lib.rs"
+
+[dependencies]

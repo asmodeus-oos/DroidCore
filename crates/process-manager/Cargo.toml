@@ -1,0 +1,10 @@
+[package]
+name = "process-manager"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "process_manager"
+path = "src/lib.rs"
+
+[dependencies]
