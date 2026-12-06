@@ -25,6 +25,7 @@
 - [Device Manager UI](device-manager-ui.md) — SwiftUI device management.
 - [Database foundation](database-foundation.md) — SQLite init, migrations,
   integrity.
+- [Database schema](database-schema.md) — required tables for local state.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
