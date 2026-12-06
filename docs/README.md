@@ -7,6 +7,8 @@
   update automation.
 - [Module boundaries](module-boundaries.md) — crate responsibilities and
   dependency direction.
+- [Shared domain types](shared-domain-types.md) — IDs, enums, capabilities,
+  errors, provenance, time, redaction.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
