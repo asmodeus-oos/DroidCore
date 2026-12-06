@@ -16,6 +16,51 @@ pub enum DbError {
 
 pub type DbResult<T> = Result<T, DbError>;
 
+/// Required tables for DroidCore local state (section 5.2).
+pub const REQUIRED_TABLES_SQL: &str =
+    include_str!("../migrations/0002_required_tables.sql");
+pub const REQUIRED_TABLES_MIGRATION_SQL: &str = REQUIRED_TABLES_SQL;
+pub const MIGRATION_0002_SQL: &str = REQUIRED_TABLES_SQL;
+pub const MIGRATION_V2_SQL: &str = REQUIRED_TABLES_SQL;
+pub const SCHEMA_SQL: &str = REQUIRED_TABLES_SQL;
+
+/// Names of the required tables.
+pub const REQUIRED_TABLES: &[&str] = &[
+    "devices",
+    "device_observations",
+    "applications",
+    "application_components",
+    "application_permissions",
+    "package_profiles",
+    "package_evidence",
+    "operations",
+    "tasks",
+    "presets",
+    "preset_items",
+    "agent_sessions",
+    "agent_capabilities",
+    "workflows",
+    "workflow_runs",
+    "file_transfers",
+    "apk_library_items",
+    "diagnostic_reports",
+    "settings",
+    "schema_migrations",
+];
+
+#[derive(Clone, Copy, Debug)]
+pub struct Migration {
+    pub version: i64,
+    pub name: &'static str,
+    pub sql: &'static str,
+}
+
+pub const MIGRATIONS: &[Migration] = &[Migration {
+    version: 2,
+    name: "required_tables",
+    sql: REQUIRED_TABLES_SQL,
+}];
+
 pub struct Database {
     conn: Connection,
 }
@@ -34,6 +79,7 @@ impl Database {
         conn.busy_timeout(std::time::Duration::from_secs(30))?;
         let db = Self { conn };
         db.ensure_schema_version_table()?;
+        db.ensure_required_tables()?;
         Ok(db)
     }
 
@@ -44,6 +90,7 @@ impl Database {
         conn.busy_timeout(std::time::Duration::from_secs(30))?;
         let db = Self { conn };
         db.ensure_schema_version_table()?;
+        db.ensure_required_tables()?;
         Ok(db)
     }
 
@@ -54,6 +101,11 @@ impl Database {
                 applied_at TEXT NOT NULL DEFAULT (datetime('now'))
             );",
         )?;
+        Ok(())
+    }
+
+    fn ensure_required_tables(&self) -> DbResult<()> {
+        self.conn.execute_batch(REQUIRED_TABLES_SQL)?;
         Ok(())
     }
 
@@ -108,6 +160,11 @@ impl Database {
             "INSERT INTO schema_version (version) VALUES (?1)",
             rusqlite::params![version],
         )?;
+        // Also record in schema_migrations when available.
+        let _ = self.conn.execute(
+            "INSERT OR IGNORE INTO schema_migrations (version, name) VALUES (?1, ?2)",
+            rusqlite::params![version, "migration"],
+        );
         self.conn.execute_batch("COMMIT;")?;
         Ok(())
     }
@@ -136,6 +193,77 @@ impl Database {
     pub fn connection(&self) -> &Connection {
         &self.conn
     }
+
+    // --- 5.2 helpers ---
+
+    pub fn table_exists(&self, name: &str) -> DbResult<bool> {
+        let count: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1",
+            rusqlite::params![name],
+            |r| r.get(0),
+        )?;
+        Ok(count > 0)
+    }
+
+    pub fn tables(&self) -> DbResult<Vec<String>> {
+        self.list_tables()
+    }
+
+    pub fn list_tables(&self) -> DbResult<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    pub fn required_tables_present(&self) -> DbResult<bool> {
+        for t in REQUIRED_TABLES {
+            if !self.table_exists(t)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    pub fn apply_required_tables(&self) -> DbResult<()> {
+        self.apply_migration(2, REQUIRED_TABLES_SQL)
+    }
+
+    pub fn apply_schema(&self) -> DbResult<()> {
+        self.apply_required_tables()
+    }
+
+    pub fn ensure_tables(&self) -> DbResult<()> {
+        self.ensure_required_tables()
+    }
+
+    pub fn migrate(&self) -> DbResult<()> {
+        for m in MIGRATIONS {
+            self.apply_migration(m.version, m.sql)?;
+        }
+        Ok(())
+    }
+
+    pub fn apply_all_migrations(&self) -> DbResult<()> {
+        self.migrate()
+    }
+
+    pub fn apply_pending_migrations(&self) -> DbResult<()> {
+        self.migrate()
+    }
+
+    pub fn run_migrations(&self) -> DbResult<()> {
+        self.migrate()
+    }
+
+    pub fn ensure_schema(&self) -> DbResult<()> {
+        self.ensure_required_tables()
+    }
 }
 
 /// Corruption recovery guidance.
@@ -154,6 +282,7 @@ mod tests {
         let db = Database::open_in_memory().unwrap();
         assert!(db.integrity_check().unwrap());
         assert!(db.foreign_keys_enabled().unwrap());
+        assert!(db.required_tables_present().unwrap());
     }
 
     #[test]
@@ -182,5 +311,38 @@ mod tests {
     fn busy_timeout_set() {
         let db = Database::open_in_memory().unwrap();
         assert!(db.busy_timeout_ms().unwrap() > 0);
+    }
+
+    #[test]
+    fn required_tables_exist() {
+        let db = Database::open_in_memory().unwrap();
+        for t in REQUIRED_TABLES {
+            assert!(db.table_exists(t).unwrap(), "missing table {}", t);
+        }
+    }
+
+    #[test]
+    fn required_tables_migration_bumps_version() {
+        let db = Database::open_in_memory().unwrap();
+        // base tables already present; applying migration records version
+        db.apply_required_tables().unwrap();
+        assert_eq!(db.current_version().unwrap(), 2);
+    }
+
+    #[test]
+    fn migrate_runs() {
+        let db = Database::open_in_memory().unwrap();
+        db.migrate().unwrap();
+        assert_eq!(db.current_version().unwrap(), 2);
+        assert!(db.required_tables_present().unwrap());
+    }
+
+    #[test]
+    fn list_tables_includes_required() {
+        let db = Database::open_in_memory().unwrap();
+        let tables = db.list_tables().unwrap();
+        for t in REQUIRED_TABLES {
+            assert!(tables.iter().any(|x| x == t));
+        }
     }
 }
