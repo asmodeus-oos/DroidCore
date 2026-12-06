@@ -1,0 +1,13 @@
+[package]
+name = "droidcore-persistence"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "droidcore_persistence"
+path = "src/lib.rs"
+
+[dependencies]
+rusqlite = { workspace = true, features = ["backup"] }
+thiserror = { workspace = true }
