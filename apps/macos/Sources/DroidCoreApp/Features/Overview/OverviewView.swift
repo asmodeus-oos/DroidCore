@@ -30,6 +30,20 @@ struct OverviewView: View {
                 } else {
                     Text("No online devices").foregroundStyle(.secondary).font(.caption)
                 }
+
+                GroupBox("Phone Screen (Preview)") {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 24)
+                            .fill(.black)
+                            .frame(width: 120, height: 240)
+                        Image("phone_preview", bundle: .module)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 108, height: 228)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
             }
             .padding(6)
         }
