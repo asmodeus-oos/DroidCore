@@ -1,4 +1,27 @@
-//! adb-engine
+//! adb-engine: ADB lifecycle and transport.
+
+pub mod diagnostics;
+pub mod integrity;
+pub mod locator;
+pub mod server;
+pub mod version;
+
+pub use diagnostics::AdbDiagnostics;
+pub use integrity::{verify, IntegrityResult, PINNED_VERSION};
+pub use locator::{locate, AdbLocation, AdbSource};
+pub use server::{AdbServer, ServerState};
+pub use version::{detect as detect_version, AdbVersion};
+
 pub fn ping() -> &'static str {
     "adb-engine"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ping_returns_crate_name() {
+        assert_eq!(ping(), "adb-engine");
+    }
 }
