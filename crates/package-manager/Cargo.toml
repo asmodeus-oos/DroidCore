@@ -8,3 +8,5 @@ name = "package_manager"
 path = "src/lib.rs"
 
 [dependencies]
+droidcore-core = { path = "../droidcore-core" }
+serde = { workspace = true, features = ["derive"] }
