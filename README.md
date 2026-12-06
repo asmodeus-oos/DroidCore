@@ -66,6 +66,8 @@ swift run
 ## Documentation
 
 - [Governance](docs/governance.md) — branch policy, versioning, commits, review.
+- [Product boundaries](docs/product-boundaries.md) — platform support, scope,
+  priorities, glossary.
 - [Architecture decisions](docs/decisions/) — ADRs.
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
