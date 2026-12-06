@@ -14,6 +14,8 @@
   timeout, cancellation, output, retry, concurrency.
 - [ADB lifecycle](adb-lifecycle.md) — locate, verify, version, server,
   diagnostics.
+- [Device discovery](device-discovery.md) — parse, states, transport,
+  debounce.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
