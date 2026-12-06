@@ -31,7 +31,7 @@ jobs:
       - name: SBOM (Cargo)
         run: cargo metadata --format-version 1 > cargo-sbom.json
       - name: Upload SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cargo-sbom
           path: cargo-sbom.json
