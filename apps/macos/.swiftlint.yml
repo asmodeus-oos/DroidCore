@@ -1,0 +1,9 @@
+disabled_rules:
+  - trailing_whitespace
+opt_in_rules:
+  - empty_count
+  - closure_spacing
+line_length:
+  warning: 120
+  error: 160
+indentation: 4
