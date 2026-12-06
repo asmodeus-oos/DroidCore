@@ -1,4 +1,4 @@
-# 0001 — Record architecture decisions
+# 0000 — Record architecture decisions
 
 - **Status:** Accepted
 - **Date:** 2026-12-06
@@ -18,3 +18,4 @@ numbered sequentially, with status `Proposed`/`Accepted`/`Deprecated`/`Supersede
 
 - Every significant architectural change adds an ADR.
 - ADRs are immutable once accepted; supersede with a new ADR rather than editing.
+- ADR-001..ADR-013 capture the core product/engineering decisions.
