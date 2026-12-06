@@ -10,7 +10,18 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "DroidCoreApp",
-            path: "Sources/DroidCoreApp"
+            path: "Sources/DroidCoreApp",
+            resources: [
+                .process("Resources")
+            ],
+            swiftSettings: [
+                .enableUpcomingFeature("StrictConcurrency")
+            ]
+        ),
+        .testTarget(
+            name: "DroidCoreAppTests",
+            dependencies: ["DroidCoreApp"],
+            path: "Tests/DroidCoreAppTests"
         )
     ]
 )
