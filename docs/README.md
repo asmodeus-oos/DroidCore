@@ -29,6 +29,7 @@
 - [Database indexing](database-indexing.md) — indexes, retention, maintenance.
 - [Database import/export](database-import-export.md) — versioned backup/restore.
 - [Application inventory](application-inventory.md) — package collection and parsing.
+- [Application list UI](application-list-ui.md) — SwiftUI application browser.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.

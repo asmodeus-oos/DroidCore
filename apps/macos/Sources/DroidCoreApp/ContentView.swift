@@ -15,6 +15,8 @@ struct ContentView: View {
                 switch selection {
                 case .devices:
                     DevicesView()
+                case .applications:
+                    ApplicationsView()
                 default:
                     VStack {
                         Text(selection.title)
