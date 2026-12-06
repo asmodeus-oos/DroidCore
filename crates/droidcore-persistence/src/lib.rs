@@ -24,6 +24,11 @@ pub const MIGRATION_0002_SQL: &str = REQUIRED_TABLES_SQL;
 pub const MIGRATION_V2_SQL: &str = REQUIRED_TABLES_SQL;
 pub const SCHEMA_SQL: &str = REQUIRED_TABLES_SQL;
 
+pub const INDEXING_RETENTION_SQL: &str =
+    include_str!("../migrations/0003_indexing_retention.sql");
+pub const MIGRATION_0003_SQL: &str = INDEXING_RETENTION_SQL;
+pub const MIGRATION_V3_SQL: &str = INDEXING_RETENTION_SQL;
+
 /// Names of the required tables.
 pub const REQUIRED_TABLES: &[&str] = &[
     "devices",
@@ -55,11 +60,33 @@ pub struct Migration {
     pub sql: &'static str,
 }
 
-pub const MIGRATIONS: &[Migration] = &[Migration {
-    version: 2,
-    name: "required_tables",
-    sql: REQUIRED_TABLES_SQL,
-}];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 2,
+        name: "required_tables",
+        sql: REQUIRED_TABLES_SQL,
+    },
+    Migration {
+        version: 3,
+        name: "indexing_retention",
+        sql: INDEXING_RETENTION_SQL,
+    },
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RetentionSettings {
+    pub history_days: i64,
+    pub log_days: i64,
+}
+
+impl Default for RetentionSettings {
+    fn default() -> Self {
+        Self {
+            history_days: 90,
+            log_days: 30,
+        }
+    }
+}
 
 pub struct Database {
     conn: Connection,
@@ -80,6 +107,7 @@ impl Database {
         let db = Self { conn };
         db.ensure_schema_version_table()?;
         db.ensure_required_tables()?;
+        db.ensure_indexes()?;
         Ok(db)
     }
 
@@ -91,6 +119,7 @@ impl Database {
         let db = Self { conn };
         db.ensure_schema_version_table()?;
         db.ensure_required_tables()?;
+        db.ensure_indexes()?;
         Ok(db)
     }
 
@@ -106,6 +135,11 @@ impl Database {
 
     fn ensure_required_tables(&self) -> DbResult<()> {
         self.conn.execute_batch(REQUIRED_TABLES_SQL)?;
+        Ok(())
+    }
+
+    fn ensure_indexes(&self) -> DbResult<()> {
+        self.conn.execute_batch(INDEXING_RETENTION_SQL)?;
         Ok(())
     }
 
@@ -264,6 +298,93 @@ impl Database {
     pub fn ensure_schema(&self) -> DbResult<()> {
         self.ensure_required_tables()
     }
+
+    // --- settings ---
+    pub fn get_setting(&self, key: &str) -> DbResult<Option<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT value FROM settings WHERE key = ?1")?;
+        let mut rows = stmt.query(rusqlite::params![key])?;
+        if let Some(row) = rows.next()? {
+            Ok(Some(row.get(0)?))
+        } else {
+            Ok(None)
+        }
+    }
+
+    pub fn set_setting(&self, key: &str, value: &str) -> DbResult<()> {
+        self.conn.execute(
+            "INSERT INTO settings (key, value, updated_at_ms) VALUES (?1, ?2, ?3) \
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at_ms = excluded.updated_at_ms",
+            rusqlite::params![key, value, crate_time_now()],
+        )?;
+        Ok(())
+    }
+
+    pub fn retention_settings(&self) -> DbResult<RetentionSettings> {
+        let defaults = RetentionSettings::default();
+        let history = self
+            .get_setting("retention.history_days")?
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(defaults.history_days);
+        let logs = self
+            .get_setting("retention.log_days")?
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(defaults.log_days);
+        Ok(RetentionSettings {
+            history_days: history,
+            log_days: logs,
+        })
+    }
+
+    pub fn set_retention_settings(&self, s: RetentionSettings) -> DbResult<()> {
+        self.set_setting("retention.history_days", &s.history_days.to_string())?;
+        self.set_setting("retention.log_days", &s.log_days.to_string())?;
+        Ok(())
+    }
+
+    // --- maintenance ---
+    pub fn vacuum(&self) -> DbResult<()> {
+        self.conn.execute_batch("VACUUM;")?;
+        Ok(())
+    }
+
+    pub fn wal_checkpoint(&self) -> DbResult<()> {
+        self.conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")?;
+        Ok(())
+    }
+
+    pub fn maintenance(&self) -> DbResult<()> {
+        self.wal_checkpoint()?;
+        self.conn.execute_batch("ANALYZE;")?;
+        self.vacuum()?;
+        Ok(())
+    }
+
+    // --- large logs stored outside hot tables ---
+    pub fn record_diagnostic_report(
+        &self,
+        id: &str,
+        device_id: Option<&str>,
+        kind: &str,
+        summary: &str,
+        log_path: &str,
+    ) -> DbResult<()> {
+        self.conn.execute(
+            "INSERT INTO diagnostic_reports (id, device_id, created_at_ms, kind, summary, path) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            rusqlite::params![id, device_id, crate_time_now(), kind, summary, log_path],
+        )?;
+        Ok(())
+    }
+}
+
+fn crate_time_now() -> i64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
 }
 
 /// Corruption recovery guidance.
@@ -333,7 +454,7 @@ mod tests {
     fn migrate_runs() {
         let db = Database::open_in_memory().unwrap();
         db.migrate().unwrap();
-        assert_eq!(db.current_version().unwrap(), 2);
+        assert_eq!(db.current_version().unwrap(), 3);
         assert!(db.required_tables_present().unwrap());
     }
 
@@ -344,5 +465,99 @@ mod tests {
         for t in REQUIRED_TABLES {
             assert!(tables.iter().any(|x| x == t));
         }
+    }
+
+    #[test]
+    fn indexes_present() {
+        let db = Database::open_in_memory().unwrap();
+        db.migrate().unwrap();
+        // spot check an index exists
+        let count: i64 = db
+            .connection()
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_applications_device_package'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn retention_defaults_and_set() {
+        let db = Database::open_in_memory().unwrap();
+        let r = db.retention_settings().unwrap();
+        assert_eq!(r, RetentionSettings::default());
+        db.set_retention_settings(RetentionSettings {
+            history_days: 10,
+            log_days: 5,
+        })
+        .unwrap();
+        let r2 = db.retention_settings().unwrap();
+        assert_eq!(r2.history_days, 10);
+        assert_eq!(r2.log_days, 5);
+    }
+
+    #[test]
+    fn vacuum_and_maintenance() {
+        let db = Database::open_in_memory().unwrap();
+        db.vacuum().unwrap();
+        db.maintenance().unwrap();
+        assert!(db.integrity_check().unwrap());
+    }
+
+    #[test]
+    fn diagnostic_report_stores_path_not_content() {
+        let db = Database::open_in_memory().unwrap();
+        db.record_diagnostic_report("r1", None, "log", "summary", "/tmp/big.log")
+            .unwrap();
+        let path: String = db
+            .connection()
+            .query_row(
+                "SELECT path FROM diagnostic_reports WHERE id='r1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(path, "/tmp/big.log");
+    }
+
+    #[test]
+    fn performance_large_inventory() {
+        let db = Database::open_in_memory().unwrap();
+        let conn = db.connection();
+        let tx = conn.unchecked_transaction().unwrap();
+        for i in 0..5000 {
+            tx.execute(
+                "INSERT INTO devices (id, serial) VALUES (?1, ?2)",
+                rusqlite::params![format!("dev{}", i), format!("serial{}", i)],
+            )
+            .unwrap();
+        }
+        for i in 0..50000 {
+            tx.execute(
+                "INSERT INTO applications (id, device_id, package_name) VALUES (?1, ?2, ?3)",
+                rusqlite::params![
+                    format!("app{}", i),
+                    format!("dev{}", i % 5000),
+                    format!("pkg{}", i % 1000)
+                ],
+            )
+            .unwrap();
+        }
+        tx.commit().unwrap();
+
+        let start = std::time::Instant::now();
+        let count: i64 = db
+            .connection()
+            .query_row(
+                "SELECT COUNT(*) FROM applications WHERE device_id = ?1 AND package_name = ?2",
+                rusqlite::params!["dev10", "pkg10"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let elapsed = start.elapsed();
+        assert!(count >= 0);
+        assert!(elapsed.as_secs_f64() < 1.0, "query too slow: {:?}", elapsed);
     }
 }
