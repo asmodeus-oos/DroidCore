@@ -88,26 +88,8 @@ pub struct BridgeProgress {
     pub message: Option<String>,
 }
 
-/// Cancellation token shared between Swift and Rust.
-#[derive(Clone, Default)]
-pub struct CancellationToken {
-    cancelled: Arc<std::sync::atomic::AtomicBool>,
-}
-
-impl CancellationToken {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn cancel(&self) {
-        self.cancelled
-            .store(true, std::sync::atomic::Ordering::SeqCst);
-    }
-
-    pub fn is_cancelled(&self) -> bool {
-        self.cancelled.load(std::sync::atomic::Ordering::SeqCst)
-    }
-}
+/// Re-export the shared cancellation token from core.
+pub use droidcore_core::CancellationToken;
 
 #[cfg(test)]
 mod tests {
