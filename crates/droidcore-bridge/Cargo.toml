@@ -1,0 +1,13 @@
+[package]
+name = "droidcore-bridge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "droidcore_bridge"
+path = "src/lib.rs"
+
+[dependencies]
+droidcore-core = { path = "../droidcore-core" }
+thiserror = { workspace = true }
