@@ -12,13 +12,18 @@ struct ContentView: View {
             .navigationTitle("DroidCore")
         } detail: {
             if let selection {
-                VStack {
-                    Text(selection.title)
-                        .font(.largeTitle.bold())
-                    Text("Feature module placeholder")
-                        .foregroundStyle(.secondary)
+                switch selection {
+                case .devices:
+                    DevicesView()
+                default:
+                    VStack {
+                        Text(selection.title)
+                            .font(.largeTitle.bold())
+                        Text("Feature module placeholder")
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Text("Select a section")
                     .foregroundStyle(.secondary)
