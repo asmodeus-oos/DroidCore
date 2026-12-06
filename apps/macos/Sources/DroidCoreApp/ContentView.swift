@@ -25,6 +25,8 @@ struct ContentView: View {
                     PermissionsView()
                 case .processes:
                     ProcessesView()
+                case .network:
+                    NetworkView()
                 default:
                     VStack {
                         Text(selection.title)

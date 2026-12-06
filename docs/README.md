@@ -35,6 +35,7 @@
 - [Debloat center](debloat-center.md) — package intelligence and debloat workflows.
 - [Permissions and AppOps](permissions-appops.md) — permission management.
 - [Process monitoring](process-monitoring.md) — processes and telemetry.
+- [Network manager](network-manager.md) — connectivity and network policy.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
