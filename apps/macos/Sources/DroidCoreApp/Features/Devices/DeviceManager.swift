@@ -15,6 +15,7 @@ final class DeviceManager: ObservableObject {
     @Published var errorMessage: String?
     @Published var appTotal: Int = 0
     @Published var appUser: Int = 0
+    @Published var screenshotData: Data?
     @Published var autoRefreshEnabled: Bool = true
     @Published var autoRefreshInterval: TimeInterval = 5
 
@@ -67,9 +68,11 @@ final class DeviceManager: ObservableObject {
                 let counts = ADBService.shared.appCounts(for: first)
                 appTotal = counts.total
                 appUser = counts.user
+                screenshotData = ADBService.shared.screenshot(for: first)
             } else {
                 appTotal = 0
                 appUser = 0
+                screenshotData = nil
             }
             isRefreshing = false
         }
@@ -77,6 +80,14 @@ final class DeviceManager: ObservableObject {
 
     func manualRefresh() {
         Task { await refresh() }
+    }
+
+    func refreshScreenshot() {
+        guard let first = devices.first(where: { $0.state == .online })?.serial else { screenshotData = nil; return }
+        Task.detached(priority: .userInitiated) {
+            let data = ADBService.shared.screenshot(for: first)
+            await MainActor.run { self.screenshotData = data }
+        }
     }
 
     func startAutoRefresh() {

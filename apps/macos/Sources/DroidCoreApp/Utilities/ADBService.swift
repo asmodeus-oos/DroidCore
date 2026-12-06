@@ -43,11 +43,11 @@ struct ADBService {
         process.standardError = Pipe()
         do {
             try process.run()
-            process.waitUntilExit()
         } catch {
             return ""
         }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
         return String(data: data, encoding: .utf8) ?? ""
     }
 
@@ -100,6 +100,24 @@ struct ADBService {
         let totalCount = all.split(separator: "\n").filter { $0.hasPrefix("package:") }.count
         let userCount = user.split(separator: "\n").filter { $0.hasPrefix("package:") }.count
         return (totalCount, userCount)
+    }
+
+    func screenshot(for serial: String) -> Data? {
+        guard let adb = locateADB() else { return nil }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: adb)
+        process.arguments = ["-s", serial, "exec-out", "screencap", "-p"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = Pipe()
+        do {
+            try process.run()
+        } catch {
+            return nil
+        }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return data.isEmpty ? nil : data
     }
 }
 
