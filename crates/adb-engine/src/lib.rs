@@ -1,5 +1,6 @@
 //! adb-engine: ADB lifecycle and transport.
 
+pub mod connection;
 pub mod diagnostics;
 pub mod discovery;
 pub mod integrity;
@@ -7,6 +8,9 @@ pub mod locator;
 pub mod server;
 pub mod version;
 
+pub use connection::{
+    wireless_connect, wireless_disconnect, AuthorizationState, SelectedDevice, WirelessEndpoint,
+};
 pub use diagnostics::AdbDiagnostics;
 pub use discovery::{
     parse_devices_output, DeviceInventory, DeviceState, DiscoveredDevice, DiscoveredTransport,
