@@ -10,6 +10,8 @@
 - [Shared domain types](shared-domain-types.md) — IDs, enums, capabilities,
   errors, provenance, time, redaction.
 - [Swift/Rust boundary](swift-rust-boundary.md) — bridge contract and rules.
+- [Command execution contract](command-execution-contract.md) — typed commands,
+  timeout, cancellation, output, retry, concurrency.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
