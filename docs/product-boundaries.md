@@ -45,6 +45,12 @@ Manufacturer-specific quirks are handled via capability detection (ADR-010).
 to a DroidCore feature with equivalent or better capability, or is explicitly
 deferred with a documented reason. Parity is tracked per feature in the roadmap.
 
+## Traceability
+
+Requirements are tracked as GitHub issues labeled P0–P3. Implementation tasks
+and tests reference the requirement ID (e.g. `REQ-...`) so that every
+requirement is traceable to code and tests.
+
 ## Requirement priority
 
 Each requirement is labeled:
