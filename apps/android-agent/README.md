@@ -3,16 +3,25 @@
 Kotlin/Compose Android agent providing privileged on-device operations. Optional
 capability provider; core ADB features work without it (ADR-004).
 
-## Modules
+## Requirements
 
-- `app` — application entry point
-- `core` — shared core
-- `communication` — transport/protocol
-- `package-manager` — package operations
-- `file-manager` — file operations
-- `process-manager` — process operations (planned)
-- `monitoring` — monitoring
-- `automation` — automation
-- `shizuku` — Shizuku integration
-- `database` — local storage
-- `tests` — tests
+- Android Studio (or Android SDK + Gradle).
+- Android SDK platform 35, build-tools, platform-tools.
+- JDK 17.
+
+## Build
+
+```sh
+cd apps/android-agent
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+```
+
+## Notes
+
+- minSdk 24, targetSdk/compileSdk 35.
+- Dependencies: Compose, AndroidX lifecycle/navigation, Room, DataStore,
+  WorkManager, security-crypto, Coroutines.
+- Android Keystore integration point: `KeystoreHelper`.
+- Build verification requires the Android SDK (not available in this environment);
+  CI Android job is scaffolded but disabled until SDK setup is finalized.
