@@ -33,6 +33,13 @@ Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`,
 
 Subject: imperative, lowercase, no trailing period, max 72 chars.
 
+## Commit granularity
+
+- Each logical change is committed separately. Do not batch unrelated changes
+  into a single commit or hold changes to push as one large commit.
+- A commit should be reviewable on its own and leave the build green.
+- Prefer small, focused commits over large mixed commits.
+
 ## Code-review requirements
 
 - At least one approving review before merge.
