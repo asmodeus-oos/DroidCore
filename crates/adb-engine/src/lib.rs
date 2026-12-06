@@ -3,6 +3,7 @@
 pub mod connection;
 pub mod diagnostics;
 pub mod discovery;
+pub mod executor;
 pub mod integrity;
 pub mod locator;
 pub mod server;
@@ -15,6 +16,7 @@ pub use diagnostics::AdbDiagnostics;
 pub use discovery::{
     parse_devices_output, DeviceInventory, DeviceState, DiscoveredDevice, DiscoveredTransport,
 };
+pub use executor::{CommandExecutor, DeviceCommandQueue, ExecutionConfig};
 pub use integrity::{verify, IntegrityResult, PINNED_VERSION};
 pub use locator::{locate, AdbLocation, AdbSource};
 pub use server::{AdbServer, ServerState};
