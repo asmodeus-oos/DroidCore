@@ -15,6 +15,7 @@ final class DeviceManager: ObservableObject {
     @Published var errorMessage: String?
     @Published var appTotal: Int = 0
     @Published var appUser: Int = 0
+    @Published var appSystem: Int = 0
     @Published var screenshotData: Data?
     @Published var autoRefreshEnabled: Bool = true
     @Published var autoRefreshInterval: TimeInterval = 5
@@ -68,10 +69,12 @@ final class DeviceManager: ObservableObject {
                 let counts = ADBService.shared.appCounts(for: first)
                 appTotal = counts.total
                 appUser = counts.user
+                appSystem = counts.system
                 screenshotData = ADBService.shared.screenshot(for: first)
             } else {
                 appTotal = 0
                 appUser = 0
+                appSystem = 0
                 screenshotData = nil
             }
             isRefreshing = false

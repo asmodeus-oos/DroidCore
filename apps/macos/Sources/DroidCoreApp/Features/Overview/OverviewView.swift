@@ -14,6 +14,7 @@ struct OverviewView: View {
                     metricCard("Devices", value: "\(deviceManager.devices.count)")
                     metricCard("Apps", value: "\(deviceManager.appTotal)")
                     metricCard("User", value: "\(deviceManager.appUser)")
+                    metricCard("System", value: "\(deviceManager.appSystem)")
                 }
                 if let err = deviceManager.errorMessage {
                     Text(err).foregroundStyle(.red).font(.caption2)
