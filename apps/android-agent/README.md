@@ -23,5 +23,6 @@ cd apps/android-agent
 - Dependencies: Compose, AndroidX lifecycle/navigation, Room, DataStore,
   WorkManager, security-crypto, Coroutines.
 - Android Keystore integration point: `KeystoreHelper`.
-- Build verification requires the Android SDK (not available in this environment);
-  CI Android job is scaffolded but disabled until SDK setup is finalized.
+- Verified: `./gradlew :app:assembleDebug`, `:app:assembleRelease`, and
+  `:app:testDebugUnitTest` (SDK at `~/.../tooling/sdk` or via `ANDROID_HOME`).
+- CI Android job runs on `ubuntu-latest` with the preinstalled Android SDK.
