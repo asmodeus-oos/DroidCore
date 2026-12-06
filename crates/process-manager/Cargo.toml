@@ -8,3 +8,4 @@ name = "process_manager"
 path = "src/lib.rs"
 
 [dependencies]
+serde = { workspace = true, features = ["derive"] }

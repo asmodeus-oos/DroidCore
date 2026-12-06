@@ -23,6 +23,8 @@ struct ContentView: View {
                     DebloatView()
                 case .permissions:
                     PermissionsView()
+                case .processes:
+                    ProcessesView()
                 default:
                     VStack {
                         Text(selection.title)
