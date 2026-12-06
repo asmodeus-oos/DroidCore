@@ -19,3 +19,4 @@ file named `NNNN-<slug>.md` with status, context, decision, and consequences.
 - [0011 — Destructive actions are previewed, confirmed, logged, and verified](0011-destructive-actions-preview-confirm-log-verify.md)
 - [0012 — The app does not require administrator privileges for ordinary operation](0012-no-admin-privileges-ordinary-operation.md)
 - [0013 — Package recommendations require evidence and device/firmware context](0013-evidence-based-package-recommendations.md)
+- [0014 — Swift/Rust bridge uses UniFFI](0014-swift-rust-bridge-choice.md)
