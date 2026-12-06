@@ -32,6 +32,7 @@
 - [Application list UI](application-list-ui.md) — SwiftUI application browser.
 - [Application operations](application-operations.md) — details, operations, safety.
 - [APK library](apk-library.md) — local APK library and installer.
+- [Debloat center](debloat-center.md) — package intelligence and debloat workflows.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.

@@ -19,6 +19,8 @@ struct ContentView: View {
                     ApplicationsView()
                 case .apkLibrary:
                     APKLibraryView()
+                case .debloat:
+                    DebloatView()
                 default:
                     VStack {
                         Text(selection.title)
