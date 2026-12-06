@@ -27,6 +27,14 @@ struct ContentView: View {
                     ProcessesView()
                 case .network:
                     NetworkView()
+                case .files:
+                    FilesView()
+                case .terminal:
+                    TerminalView()
+                case .logcat:
+                    LogcatView()
+                case .screenControl:
+                    ScreenControlView()
                 default:
                     VStack {
                         Text(selection.title)

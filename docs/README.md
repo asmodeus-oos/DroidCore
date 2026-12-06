@@ -36,6 +36,9 @@
 - [Permissions and AppOps](permissions-appops.md) — permission management.
 - [Process monitoring](process-monitoring.md) — processes and telemetry.
 - [Network manager](network-manager.md) — connectivity and network policy.
+- [File manager](file-manager.md) — file transfers.
+- [Terminal and Logcat](terminal-logcat.md) — shell and logs.
+- [Screen control](screen-control.md) — scrcpy and device utilities.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.

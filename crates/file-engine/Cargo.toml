@@ -8,3 +8,5 @@ name = "file_engine"
 path = "src/lib.rs"
 
 [dependencies]
+serde = { workspace = true, features = ["derive"] }
+sha2 = { workspace = true }
