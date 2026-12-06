@@ -1,2 +1,4 @@
 //! diagnostics
-pub fn ping() -> &'static str { "diagnostics" }
+pub fn ping() -> &'static str {
+    "diagnostics"
+}
