@@ -39,6 +39,8 @@
 - [File manager](file-manager.md) — file transfers.
 - [Terminal and Logcat](terminal-logcat.md) — shell and logs.
 - [Screen control](screen-control.md) — scrcpy and device utilities.
+- [Automation engine](automation-engine.md) — workflows.
+- [Android agent](android-agent.md) — companion agent.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.

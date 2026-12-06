@@ -35,6 +35,8 @@ struct ContentView: View {
                     LogcatView()
                 case .screenControl:
                     ScreenControlView()
+                case .automation:
+                    AutomationView()
                 default:
                     VStack {
                         Text(selection.title)
