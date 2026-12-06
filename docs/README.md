@@ -22,6 +22,7 @@
   invocation, timeout, cancellation, queue.
 - [Device information](device-information.md) — properties, provenance,
   missing values.
+- [Device Manager UI](device-manager-ui.md) — SwiftUI device management.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
