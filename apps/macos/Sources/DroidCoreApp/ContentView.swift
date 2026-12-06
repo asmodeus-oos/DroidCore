@@ -71,6 +71,14 @@ struct ContentView: View {
                     .keyboardShortcut("k", modifiers: .command)
             }
         }
+        .background(.ultraThinMaterial)
+        .onAppear {
+            for window in NSApplication.shared.windows {
+                window.isOpaque = false
+                window.backgroundColor = .clear
+                window.titlebarAppearsTransparent = true
+            }
+        }
         .sheet(isPresented: $showCommandPalette) {
             VStack {
                 Text("Command Palette").font(.subheadline.weight(.semibold))
