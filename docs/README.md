@@ -18,6 +18,8 @@
   debounce.
 - [Device authorization](device-authorization.md) — authorization,
   wireless connect/disconnect, selected-device safety.
+- [ADB command execution](adb-command-execution.md) — argument-safe
+  invocation, timeout, cancellation, queue.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
