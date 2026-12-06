@@ -10,6 +10,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp ".build/release/DroidCore" "$APP/Contents/MacOS/DroidCore"
 
+for b in .build/release/*.bundle; do
+  [ -e "$b" ] && cp -R "$b" "$APP/Contents/Resources/"
+done
+
 if [ -d "$ROOT/tools/platform-tools" ]; then
   cp -R "$ROOT/tools/platform-tools" "$APP/Contents/Resources/"
 fi
@@ -29,5 +33,3 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 EOF
 
 echo "Packaged app at $APP"
-EOF
-chmod +x /Users/vlad/Desktop/adb_Control/scripts/package-macos.sh
