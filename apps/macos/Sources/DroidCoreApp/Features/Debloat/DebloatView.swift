@@ -84,7 +84,7 @@ struct DebloatView: View {
                 List(manager.packages) { pkg in
                     HStack {
                         VStack(alignment: .leading) {
-                            Text(pkg.name).font(.headline)
+                            Text(pkg.name).font(.caption.weight(.semibold))
                             Text("Risk: \(pkg.risk) • Confidence: \(pkg.confidence)%")
                                 .font(.caption).foregroundStyle(.secondary)
                             Text(pkg.reasons.joined(separator: ", "))
@@ -100,7 +100,7 @@ struct DebloatView: View {
 
             if let report = manager.report {
                 Text(report)
-                    .padding()
+                    .padding(6)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(.green.opacity(0.1))
             }

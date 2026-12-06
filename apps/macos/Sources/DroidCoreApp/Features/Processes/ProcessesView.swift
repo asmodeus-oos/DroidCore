@@ -56,7 +56,7 @@ struct ProcessesView: View {
             List(manager.filtered) { p in
                 HStack {
                     Text("\(p.pid)").font(.caption).frame(width: 60, alignment: .leading)
-                    Text(p.name).font(.headline)
+                    Text(p.name).font(.caption.weight(.semibold))
                     Spacer()
                     Text(p.memoryKB.map { "\($0) KB" } ?? "—").font(.caption)
                     if p.system {

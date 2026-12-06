@@ -51,7 +51,7 @@ struct ScreenControlView: View {
                     Text("Supported controls available where permitted.").font(.caption)
                 }
             }
-            .padding()
+            .padding(6)
         }
         .navigationTitle("Screen Control")
         .alert("Confirm reboot?", isPresented: $showConfirm) {

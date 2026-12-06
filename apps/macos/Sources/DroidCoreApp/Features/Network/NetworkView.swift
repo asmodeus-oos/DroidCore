@@ -62,7 +62,7 @@ struct NetworkView: View {
             GroupBox("Limitations") {
                 Text(manager.limitations).font(.caption)
             }
-            .padding()
+            .padding(6)
 
             GroupBox("Per-app policies") {
                 List(manager.policies) { p in
@@ -78,10 +78,10 @@ struct NetworkView: View {
                     Button("Apply") { manager.apply() }
                 }
             }
-            .padding()
+            .padding(6)
 
             if let preview = manager.preview {
-                Text(preview).padding().frame(maxWidth: .infinity, alignment: .leading)
+                Text(preview).padding(6).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.yellow.opacity(0.1))
             }
         }

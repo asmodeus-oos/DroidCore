@@ -6,7 +6,7 @@ struct OverviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Overview").font(.title2.bold())
+                Text("Overview").font(.subheadline.weight(.semibold))
                 HStack(spacing: 8) {
                     metricCard("Devices", value: "\(deviceManager.devices.count)")
                     metricCard("Apps", value: "\(deviceManager.appTotal)")
@@ -31,7 +31,7 @@ struct OverviewView: View {
                     Text("No online devices").foregroundStyle(.secondary).font(.caption)
                 }
             }
-            .padding(12)
+            .padding(6)
         }
         .navigationTitle("Overview")
         .onAppear { Task { await deviceManager.refresh() } }
@@ -40,7 +40,7 @@ struct OverviewView: View {
     private func metricCard(_ title: String, value: String) -> some View {
         VStack(spacing: 2) {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title3.bold())
+            Text(value).font(.subheadline.weight(.semibold))
         }
         .frame(maxWidth: .infinity)
         .padding(8)

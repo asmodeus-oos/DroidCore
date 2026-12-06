@@ -54,8 +54,8 @@ struct ApplicationsView: View {
                 }
                 .frame(maxWidth: 100)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
 
             HStack {
                 Text("\(manager.filteredApplications.count) apps")
@@ -71,8 +71,8 @@ struct ApplicationsView: View {
                 Button("Clear") { manager.clearSelection() }
                     .disabled(manager.selectedCount == 0)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
         }
         .background(.bar)
     }
@@ -95,7 +95,7 @@ struct ApplicationsView: View {
             } else {
                 VStack {
                     Image(systemName: "app.badge")
-                        .font(.system(size: 48))
+                        .font(.system(size: 24))
                         .foregroundStyle(.secondary)
                     Text("Select an application")
                         .foregroundStyle(.secondary)
@@ -125,7 +125,7 @@ struct ApplicationRow: View {
                 .accessibilityLabel("App icon")
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Text(app.displayName).font(.headline)
+                    Text(app.displayName).font(.caption.weight(.semibold))
                     if app.isFavorite {
                         Image(systemName: "star.fill").foregroundStyle(.yellow)
                     }
@@ -137,7 +137,7 @@ struct ApplicationRow: View {
             Spacer()
             Text(app.classification.label)
                 .font(.caption2)
-                .padding(.horizontal, 6).padding(.vertical, 2)
+                .padding(.horizontal, 6).padding(.vertical, 1)
                 .background(app.classification == .system ? Color.blue.opacity(0.15) : Color.green.opacity(0.15))
                 .clipShape(Capsule())
             Text(app.isEnabled ? "Enabled" : "Disabled")

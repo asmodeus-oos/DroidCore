@@ -12,7 +12,7 @@ struct TerminalView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Device: \(device)").font(.headline)
+                Text("Device: \(device)").font(.caption.weight(.semibold))
                 Spacer()
                 Stepper("Font", value: $fontSize, in: 9...24)
             }
@@ -27,7 +27,7 @@ struct TerminalView: View {
                 Text(output)
                     .font(.system(size: fontSize, design: .monospaced))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
+                    .padding(6)
             }
             .background(Color.black.opacity(0.9))
             .foregroundStyle(.green)

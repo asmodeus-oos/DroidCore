@@ -82,7 +82,7 @@ struct DevicesView: View {
             }
         }
         .pickerStyle(.segmented)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 6)
         .accessibilityLabel("Filter devices")
     }
 
@@ -93,10 +93,10 @@ struct DevicesView: View {
             } else {
                 VStack(spacing: 12) {
                     Image(systemName: "iphone")
-                        .font(.system(size: 48))
+                        .font(.system(size: 24))
                         .foregroundStyle(.secondary)
                     Text("Select a device")
-                        .font(.title2)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -107,10 +107,10 @@ struct DevicesView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             Image(systemName: "cable.connector.slash")
-                .font(.system(size: 40))
+                .font(.system(size: 20))
                 .foregroundStyle(.secondary)
             Text("No devices found")
-                .font(.headline)
+                .font(.caption.weight(.semibold))
             Text("Connect a device via USB or Wi-Fi, or pair wirelessly.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -118,7 +118,7 @@ struct DevicesView: View {
             Button("Refresh") { manager.manualRefresh() }
                 .buttonStyle(.borderedProminent)
         }
-        .padding()
+        .padding(6)
     }
 }
 
@@ -133,7 +133,7 @@ struct DeviceRow: View {
                 .accessibilityLabel(device.transport.label)
             VStack(alignment: .leading) {
                 Text(device.displayName)
-                    .font(.headline)
+                    .font(.caption.weight(.semibold))
                 Text(device.serial)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -147,7 +147,7 @@ struct DeviceRow: View {
             Text(device.state.label)
                 .font(.caption)
                 .padding(.horizontal, 6)
-                .padding(.vertical, 2)
+                .padding(.vertical, 1)
                 .background(device.state.badgeColor.opacity(0.2))
                 .foregroundStyle(device.state.badgeColor)
                 .clipShape(Capsule())

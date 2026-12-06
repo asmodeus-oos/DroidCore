@@ -20,7 +20,7 @@ struct SettingsView: View {
                 Button("Delete local data", role: .destructive) {}
             }
         }
-        .padding()
+        .padding(6)
         .navigationTitle("Settings")
     }
 }

@@ -35,7 +35,7 @@ struct ApplicationDetailView: View {
                         .padding(.top, 4)
                 }
             }
-            .padding()
+            .padding(6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .alert("Disable package?", isPresented: $showDisableConfirm) {
@@ -65,9 +65,9 @@ struct ApplicationDetailView: View {
 
     private var header: some View {
         HStack {
-            Image(systemName: "app.fill").font(.largeTitle).foregroundStyle(.secondary)
+            Image(systemName: "app.fill").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             VStack(alignment: .leading) {
-                Text(app.displayName).font(.title2.bold())
+                Text(app.displayName).font(.subheadline.weight(.semibold))
                 Text(app.packageName).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

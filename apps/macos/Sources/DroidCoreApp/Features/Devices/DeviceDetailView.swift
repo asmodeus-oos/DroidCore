@@ -15,7 +15,7 @@ struct DeviceDetailView: View {
                 actionsSection
                 metadataSection
             }
-            .padding()
+            .padding(6)
         }
         .navigationTitle(device.displayName)
         .onAppear {
@@ -27,10 +27,10 @@ struct DeviceDetailView: View {
     private var header: some View {
         HStack {
             Image(systemName: device.transport.systemImage)
-                .font(.largeTitle)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading) {
-                Text(device.displayName).font(.title.bold())
+                Text(device.displayName).font(.headline.weight(.semibold))
                 Text(device.serial).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
@@ -48,8 +48,8 @@ struct DeviceDetailView: View {
             Text("State")
             Spacer()
             Text(device.state.label)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 2)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
                 .background(device.state.badgeColor.opacity(0.2))
                 .foregroundStyle(device.state.badgeColor)
                 .clipShape(Capsule())

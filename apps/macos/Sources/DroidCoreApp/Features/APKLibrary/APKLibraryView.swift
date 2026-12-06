@@ -22,7 +22,7 @@ struct APKLibraryView: View {
                     HStack {
                         Image(systemName: "shippingbox")
                         VStack(alignment: .leading) {
-                            Text(item.label ?? item.fileName).font(.headline)
+                            Text(item.label ?? item.fileName).font(.caption.weight(.semibold))
                             Text(item.packageName ?? "Unknown package")
                                 .font(.caption).foregroundStyle(.secondary)
                             Text("v\(item.versionName ?? "?") (\(item.versionCode.map(String.init) ?? "?")) • \(item.sha256.prefix(12))…")
@@ -55,7 +55,7 @@ struct APKLibraryView: View {
                     ProgressView()
                     Text(manager.progressMessage ?? "Importing…")
                 }
-                .padding()
+                .padding(6)
                 .background(.regularMaterial)
                 .cornerRadius(8)
             }

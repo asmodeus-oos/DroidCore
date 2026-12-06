@@ -58,7 +58,7 @@ struct PermissionsView: View {
             List(manager.items) { item in
                 HStack {
                     VStack(alignment: .leading) {
-                        Text(item.name).font(.headline)
+                        Text(item.name).font(.caption.weight(.semibold))
                         Text("\(item.protection) • \(item.state)")
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -77,7 +77,7 @@ struct PermissionsView: View {
             }
 
             if let msg = manager.operationMessage {
-                Text(msg).padding().frame(maxWidth: .infinity, alignment: .leading)
+                Text(msg).padding(6).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.green.opacity(0.1))
             }
         }

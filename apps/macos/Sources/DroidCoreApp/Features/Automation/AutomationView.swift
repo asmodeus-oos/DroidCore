@@ -9,7 +9,7 @@ struct AutomationView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Automation").font(.title2.bold())
+                Text("Automation").font(.subheadline.weight(.semibold))
                 Spacer()
                 Button("Validate") { status = "Valid" }
                 Button("Dry Run") { runLog = ["action: scan_inventory target=device"] }
@@ -36,9 +36,9 @@ struct AutomationView: View {
                     }
                 }
             }
-            .padding()
+            .padding(6)
 
-            Text("Status: \(status)").padding()
+            Text("Status: \(status)").padding(6)
         }
         .navigationTitle("Automation")
     }

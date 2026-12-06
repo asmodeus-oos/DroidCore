@@ -8,7 +8,7 @@ struct DashboardView: View {
         ScrollView {
             VStack(spacing: 16) {
                 HStack {
-                    Text("Device Overview").font(.title2.bold())
+                    Text("Device Overview").font(.subheadline.weight(.semibold))
                     Spacer()
                     Button("Refresh") { refresh() }
                     Text("Updated \(lastUpdated.formatted(date: .omitted, time: .shortened))")
@@ -59,7 +59,7 @@ struct DashboardView: View {
                     Text("No warnings").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            .padding()
+            .padding(6)
         }
     }
 
@@ -68,7 +68,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: icon).foregroundStyle(color)
                 Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.headline)
+                Text(value).font(.caption.weight(.semibold))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

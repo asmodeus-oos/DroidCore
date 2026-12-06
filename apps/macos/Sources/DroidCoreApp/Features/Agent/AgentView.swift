@@ -3,7 +3,7 @@ import SwiftUI
 struct AgentView: View {
     var body: some View {
         VStack {
-            Text("Companion Agent").font(.title2.bold())
+            Text("Companion Agent").font(.subheadline.weight(.semibold))
             Text("Pairing, status, capabilities, revoke access.")
                 .foregroundStyle(.secondary)
             Button("Pair Agent") {}

@@ -73,13 +73,13 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showCommandPalette) {
             VStack {
-                Text("Command Palette").font(.title2.bold())
+                Text("Command Palette").font(.subheadline.weight(.semibold))
                 TextField("Search commands", text: $searchText).textFieldStyle(.roundedBorder)
                 List(Route.allCases.filter { searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText) }) { route in
                     Button(route.title) { selection = route; showCommandPalette = false }
                 }
             }
-            .padding()
+            .padding(6)
             .frame(width: 400, height: 300)
         }
     }

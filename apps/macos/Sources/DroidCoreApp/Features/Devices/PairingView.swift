@@ -16,7 +16,7 @@ struct PairingView: View {
     var body: some View {
         VStack(spacing: 16) {
             Text("Pair Wireless Device")
-                .font(.title2.bold())
+                .font(.subheadline.weight(.semibold))
             Picker("Mode", selection: $mode) {
                 ForEach(PairingMode.allCases, id: \.self) { m in
                     Text(m.rawValue).tag(m)
@@ -41,7 +41,7 @@ struct PairingView: View {
                     .buttonStyle(.borderedProminent)
             }
         }
-        .padding()
+        .padding(6)
         .frame(width: 420)
     }
 

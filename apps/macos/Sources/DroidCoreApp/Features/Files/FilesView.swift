@@ -80,7 +80,7 @@ struct FilesView: View {
         } detail: {
             VStack(spacing: 0) {
                 HStack {
-                    Text(manager.currentPath).font(.headline)
+                    Text(manager.currentPath).font(.caption.weight(.semibold))
                     Spacer()
                     Button("Upload") { manager.upload() }
                     Button("New Folder") {}
