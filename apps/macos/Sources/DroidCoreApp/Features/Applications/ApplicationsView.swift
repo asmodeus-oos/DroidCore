@@ -91,20 +91,7 @@ struct ApplicationsView: View {
     private var detailPane: some View {
         Group {
             if let app = manager.selectedApplications.first {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(app.displayName).font(.title2.bold())
-                    Text(app.packageName).font(.caption).foregroundStyle(.secondary)
-                    Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
-                        GridRow { Text("Classification").bold(); Text(app.classification.label) }
-                        GridRow { Text("Enabled").bold(); Text(app.isEnabled ? "Yes" : "No") }
-                        GridRow { Text("Version").bold(); Text(app.version ?? "—") }
-                        GridRow { Text("Size").bold(); Text(formatSize(app.sizeBytes)) }
-                        GridRow { Text("Risk").bold(); Text(app.risk.label).foregroundStyle(app.risk.color) }
-                    }
-                    Spacer()
-                }
-                .padding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                ApplicationDetailView(application: app, manager: manager)
             } else {
                 VStack {
                     Image(systemName: "app.badge")

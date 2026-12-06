@@ -369,6 +369,329 @@ pub fn ping() -> &'static str {
     "package-manager"
 }
 
+// --- 6.3/6.4/6.5 application operations ---
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PackageOperation {
+    InstallApk { apk_path: String },
+    InstallSplit { apk_paths: Vec<String> },
+    InstallApks { archive_path: String },
+    InstallBatch { apk_paths: Vec<String> },
+    Disable,
+    Enable,
+    Uninstall,
+    UninstallUser,
+    ClearData,
+    ClearCache,
+    ForceStop,
+    Launch { activity: Option<String> },
+    ExtractApk { destination: String },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OperationTarget {
+    pub device_id: String,
+    pub user_id: Option<String>,
+    pub package_name: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OperationRequest {
+    pub id: String,
+    pub target: OperationTarget,
+    pub operation: PackageOperation,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OperationResult {
+    pub request_id: String,
+    pub success: bool,
+    pub output: String,
+    pub verified: bool,
+    pub final_state: Option<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BatchOperationReport {
+    pub total: usize,
+    pub succeeded: usize,
+    pub failed: usize,
+    pub per_package: Vec<(String, bool, String)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ApplicationDetail {
+    pub package_name: String,
+    pub label: Option<String>,
+    pub version_name: Option<String>,
+    pub version_code: Option<i64>,
+    pub system: bool,
+    pub enabled: bool,
+    pub installer: Option<String>,
+    pub target_sdk: Option<i32>,
+    pub uid: Option<i32>,
+    pub apk_paths: Vec<String>,
+    pub permissions: Vec<String>,
+    pub activities: Vec<String>,
+    pub services: Vec<String>,
+    pub receivers: Vec<String>,
+    pub providers: Vec<String>,
+    pub signing: Option<String>,
+    pub catalog_assessment: Option<String>,
+    pub dependencies: Vec<String>,
+    pub warnings: Vec<String>,
+    pub install_state_per_user: Vec<(String, bool)>,
+}
+
+impl ApplicationDetail {
+    pub fn from_package_info(p: &PackageInfo) -> Self {
+        Self {
+            package_name: p.package_name.clone(),
+            label: p.label.clone(),
+            version_name: p.version_name.clone(),
+            version_code: p.version_code,
+            system: p.system,
+            enabled: p.enabled,
+            installer: p.installer.clone(),
+            target_sdk: p.target_sdk,
+            uid: p.uid,
+            apk_paths: p.apk_paths.clone(),
+            permissions: p.permissions.clone(),
+            activities: p.activities.clone(),
+            services: p.services.clone(),
+            receivers: p.receivers.clone(),
+            providers: p.providers.clone(),
+            signing: None,
+            catalog_assessment: None,
+            dependencies: Vec::new(),
+            warnings: Vec::new(),
+            install_state_per_user: vec![("0".to_string(), p.installed_for_user)],
+        }
+    }
+}
+
+pub fn is_destructive(op: &PackageOperation) -> bool {
+    matches!(
+        op,
+        PackageOperation::Disable
+            | PackageOperation::Uninstall
+            | PackageOperation::UninstallUser
+            | PackageOperation::ClearData
+            | PackageOperation::ClearCache
+            | PackageOperation::ForceStop
+            | PackageOperation::InstallBatch { .. }
+    )
+}
+
+pub fn is_irreversible(op: &PackageOperation) -> bool {
+    matches!(
+        op,
+        PackageOperation::Uninstall | PackageOperation::UninstallUser | PackageOperation::ClearData
+    )
+}
+
+pub fn requires_confirmation(op: &PackageOperation) -> bool {
+    is_destructive(op)
+}
+
+pub fn requires_strong_confirmation(op: &PackageOperation, batch_size: usize) -> bool {
+    is_destructive(op) && batch_size > 1
+}
+
+pub fn operation_safety_summary(req: &OperationRequest, batch_size: usize) -> String {
+    let destructive = is_destructive(&req.operation);
+    let irreversible = is_irreversible(&req.operation);
+    format!(
+        "Device: {} | User: {} | Package: {} | Action: {:?} | Destructive: {} | Irreversible: {} | Batch: {}",
+        req.target.device_id,
+        req.target.user_id.as_deref().unwrap_or("default"),
+        req.target.package_name.as_deref().unwrap_or("-"),
+        req.operation,
+        destructive,
+        irreversible,
+        batch_size
+    )
+}
+
+// Command builders returning adb argument arrays.
+pub fn install_apk_command(device_id: &str, user_id: Option<&str>, apk_path: &str) -> Vec<String> {
+    let mut args = vec!["-s".to_string(), device_id.to_string()];
+    if let Some(u) = user_id {
+        args.push("--user".to_string());
+        args.push(u.to_string());
+    }
+    args.push("install".to_string());
+    args.push("-r".to_string());
+    args.push(apk_path.to_string());
+    args
+}
+
+pub fn install_split_command(device_id: &str, user_id: Option<&str>, apk_paths: &[String]) -> Vec<String> {
+    let mut args = vec!["-s".to_string(), device_id.to_string()];
+    if let Some(u) = user_id {
+        args.push("--user".to_string());
+        args.push(u.to_string());
+    }
+    args.push("install-multiple".to_string());
+    args.push("-r".to_string());
+    for p in apk_paths {
+        args.push(p.clone());
+    }
+    args
+}
+
+pub fn disable_command(device_id: &str, user_id: Option<&str>, package: &str) -> Vec<String> {
+    let mut args = vec!["-s".to_string(), device_id.to_string(), "shell".to_string()];
+    if let Some(u) = user_id {
+        args.push("--user".to_string());
+        args.push(u.to_string());
+    }
+    args.push("pm".to_string());
+    args.push("disable-user".to_string());
+    if let Some(u) = user_id {
+        args.push("--user".to_string());
+        args.push(u.to_string());
+    }
+    args.push(package.to_string());
+    args
+}
+
+pub fn enable_command(device_id: &str, user_id: Option<&str>, package: &str) -> Vec<String> {
+    let mut args = vec!["-s".to_string(), device_id.to_string(), "shell".to_string()];
+    if let Some(u) = user_id {
+        args.push("--user".to_string());
+        args.push(u.to_string());
+    }
+    args.push("pm".to_string());
+    args.push("enable".to_string());
+    args.push(package.to_string());
+    args
+}
+
+pub fn uninstall_command(device_id: &str, user_id: Option<&str>, package: &str) -> Vec<String> {
+    let mut args = vec!["-s".to_string(), device_id.to_string()];
+    if let Some(u) = user_id {
+        args.push("--user".to_string());
+        args.push(u.to_string());
+    }
+    args.push("uninstall".to_string());
+    args.push(package.to_string());
+    args
+}
+
+pub fn clear_data_command(device_id: &str, user_id: Option<&str>, package: &str) -> Vec<String> {
+    let mut args = vec!["-s".to_string(), device_id.to_string(), "shell".to_string()];
+    if let Some(u) = user_id {
+        args.push("--user".to_string());
+        args.push(u.to_string());
+    }
+    args.push("pm".to_string());
+    args.push("clear".to_string());
+    args.push(package.to_string());
+    args
+}
+
+pub fn force_stop_command(device_id: &str, user_id: Option<&str>, package: &str) -> Vec<String> {
+    let mut args = vec!["-s".to_string(), device_id.to_string(), "shell".to_string()];
+    if let Some(u) = user_id {
+        args.push("--user".to_string());
+        args.push(u.to_string());
+    }
+    args.push("am".to_string());
+    args.push("force-stop".to_string());
+    args.push(package.to_string());
+    args
+}
+
+pub fn launch_command(device_id: &str, package: &str, activity: Option<&str>) -> Vec<String> {
+    let mut args = vec!["-s".to_string(), device_id.to_string(), "shell".to_string()];
+    if let Some(act) = activity {
+        args.push("am".to_string());
+        args.push("start".to_string());
+        args.push("-n".to_string());
+        args.push(format!("{}/{}", package, act));
+    } else {
+        args.push("monkey".to_string());
+        args.push("-p".to_string());
+        args.push(package.to_string());
+        args.push("1".to_string());
+    }
+    args
+}
+
+pub fn extract_apk_command(device_id: &str, package: &str) -> Vec<String> {
+    vec![
+        "-s".to_string(),
+        device_id.to_string(),
+        "shell".to_string(),
+        "pm".to_string(),
+        "path".to_string(),
+        package.to_string(),
+    ]
+}
+
+// Verification helpers.
+pub fn verify_installed(pm_list_output: &str, package: &str) -> bool {
+    parse_package_list(pm_list_output).iter().any(|p| p == package)
+}
+
+pub fn verify_uninstalled(pm_list_output: &str, package: &str) -> bool {
+    !verify_installed(pm_list_output, package)
+}
+
+pub fn verify_enabled(dumpsys_output: &str) -> Option<bool> {
+    for line in dumpsys_output.lines() {
+        let t = line.trim();
+        if let Some(v) = value_after(t, "enabled=") {
+            return Some(v == "true" || v == "1");
+        }
+    }
+    None
+}
+
+pub fn batch_operation_report(results: &[(String, bool, String)]) -> BatchOperationReport {
+    let total = results.len();
+    let succeeded = results.iter().filter(|r| r.1).count();
+    let failed = total - succeeded;
+    BatchOperationReport {
+        total,
+        succeeded,
+        failed,
+        per_package: results.to_vec(),
+    }
+}
+
+// duplicate submission guard
+pub struct OperationGuard {
+    in_flight: std::collections::HashSet<String>,
+}
+
+impl OperationGuard {
+    pub fn new() -> Self {
+        Self {
+            in_flight: std::collections::HashSet::new(),
+        }
+    }
+    pub fn try_start(&mut self, key: &str) -> bool {
+        if self.in_flight.contains(key) {
+            false
+        } else {
+            self.in_flight.insert(key.to_string());
+            true
+        }
+    }
+    pub fn finish(&mut self, key: &str) {
+        self.in_flight.remove(key);
+    }
+}
+
+impl Default for OperationGuard {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -432,5 +755,34 @@ mod tests {
     #[test]
     fn ping_works() {
         assert_eq!(super::ping(), "package-manager");
+    }
+
+    #[test]
+    fn operation_commands() {
+        let c = super::install_apk_command("dev", Some("0"), "/tmp/a.apk");
+        assert!(c.contains(&"install".to_string()));
+        let u = super::uninstall_command("dev", Some("0"), "com.x");
+        assert!(u.contains(&"uninstall".to_string()));
+        assert!(super::verify_installed("package:com.x\n", "com.x"));
+        assert!(super::verify_uninstalled("package:com.y\n", "com.x"));
+    }
+
+    #[test]
+    fn operation_guard() {
+        let mut g = super::OperationGuard::new();
+        assert!(g.try_start("op1"));
+        assert!(!g.try_start("op1"));
+        g.finish("op1");
+        assert!(g.try_start("op1"));
+    }
+
+    #[test]
+    fn batch_report() {
+        let r = super::batch_operation_report(&[
+            ("a".to_string(), true, "ok".to_string()),
+            ("b".to_string(), false, "fail".to_string()),
+        ]);
+        assert_eq!(r.succeeded, 1);
+        assert_eq!(r.failed, 1);
     }
 }
