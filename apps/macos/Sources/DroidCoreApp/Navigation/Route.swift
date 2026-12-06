@@ -8,7 +8,26 @@ enum Route: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var title: String {
-        rawValue.capitalized
+        switch self {
+        case .overview: "Overview"
+        case .devices: "Devices"
+        case .applications: "Applications"
+        case .debloat: "Debloat"
+        case .processes: "Processes"
+        case .permissions: "Permissions"
+        case .network: "Network"
+        case .apkLibrary: "APK Library"
+        case .files: "Files"
+        case .terminal: "Terminal"
+        case .logcat: "Logcat"
+        case .screenControl: "Screen Control"
+        case .automation: "Automation"
+        case .history: "History"
+        case .reports: "Reports"
+        case .settings: "Settings"
+        case .agent: "Agent"
+        case .diagnostics: "Diagnostics"
+        }
     }
 
     var systemImage: String {

@@ -47,9 +47,22 @@ final class DeviceManager: ObservableObject {
 
     func refresh() async {
         await MainActor.run { isRefreshing = true; errorMessage = nil }
-        // Placeholder: in production, call ADB bridge.
-        try? await Task.sleep(nanoseconds: 300_000_000)
-        await MainActor.run { isRefreshing = false }
+        let result = await Task.detached(priority: .userInitiated) { ADBService.shared.fetchDevices() }.value
+        await MainActor.run {
+            // Preserve user metadata by serial.
+            let previous = Dictionary(uniqueKeysWithValues: devices.map { ($0.serial, $0) })
+            devices = result.devices.map { d in
+                var nd = d
+                if let old = previous[d.serial] {
+                    nd.alias = old.alias
+                    nd.isFavorite = old.isFavorite
+                    nd.group = old.group
+                }
+                return nd
+            }
+            errorMessage = result.error
+            isRefreshing = false
+        }
     }
 
     func manualRefresh() {

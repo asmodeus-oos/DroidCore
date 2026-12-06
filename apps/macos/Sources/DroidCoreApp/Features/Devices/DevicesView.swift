@@ -35,7 +35,7 @@ struct DevicesView: View {
             PairingView()
         }
         .onAppear {
-            if manager.devices.isEmpty { manager.addMockDevices() }
+            if manager.devices.isEmpty { Task { await manager.refresh() } }
             manager.startAutoRefresh()
         }
         .onDisappear { manager.stopAutoRefresh() }

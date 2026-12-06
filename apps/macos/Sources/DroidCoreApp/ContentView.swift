@@ -15,6 +15,8 @@ struct ContentView: View {
         } detail: {
             if let selection {
                 switch selection {
+                case .overview:
+                    OverviewView()
                 case .devices:
                     DevicesView()
                 case .applications:
