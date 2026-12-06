@@ -16,6 +16,8 @@
   diagnostics.
 - [Device discovery](device-discovery.md) — parse, states, transport,
   debounce.
+- [Device authorization](device-authorization.md) — authorization,
+  wireless connect/disconnect, selected-device safety.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
