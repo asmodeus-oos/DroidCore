@@ -369,6 +369,123 @@ pub fn ping() -> &'static str {
     "package-manager"
 }
 
+// --- 7. APK library helpers ---
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct ApkMetadata {
+    pub package_name: Option<String>,
+    pub label: Option<String>,
+    pub version_name: Option<String>,
+    pub version_code: Option<i64>,
+    pub min_sdk: Option<i32>,
+    pub target_sdk: Option<i32>,
+    pub abi: Vec<String>,
+    pub permissions: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ApkLibraryItem {
+    pub id: String,
+    pub path: String,
+    pub file_name: String,
+    pub package_name: Option<String>,
+    pub label: Option<String>,
+    pub version_name: Option<String>,
+    pub version_code: Option<i64>,
+    pub sha256: String,
+    pub size_bytes: u64,
+    pub source: String,
+    pub imported_at_ms: i64,
+    pub signing_cert: Option<String>,
+}
+
+pub fn sha256_file(path: &std::path::Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    use std::fs::File;
+    use std::io::Read;
+    let mut file = File::open(path).map_err(|e| e.to_string())?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        let n = file.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
+pub fn detect_duplicate(items: &[ApkLibraryItem], hash: &str) -> bool {
+    items.iter().any(|i| i.sha256 == hash)
+}
+
+pub fn detect_same_package_different_version(items: &[ApkLibraryItem], package: &str, version_code: Option<i64>) -> bool {
+    items.iter().any(|i| i.package_name.as_deref() == Some(package) && i.version_code != version_code)
+}
+
+pub fn detect_downgrade(existing_version_code: Option<i64>, new_version_code: Option<i64>) -> bool {
+    match (existing_version_code, new_version_code) {
+        (Some(e), Some(n)) => n < e,
+        _ => false,
+    }
+}
+
+pub fn detect_signature_mismatch(sig1: Option<&str>, sig2: Option<&str>) -> bool {
+    match (sig1, sig2) {
+        (Some(a), Some(b)) => a != b,
+        _ => false,
+    }
+}
+
+pub fn parse_aapt_badging(output: &str) -> ApkMetadata {
+    let mut meta = ApkMetadata::default();
+    for line in output.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix("package:") {
+            // name='com.x' versionCode='1' versionName='1.0'
+            meta.package_name = extract_attr(rest, "name");
+            if let Some(vc) = extract_attr(rest, "versionCode") {
+                meta.version_code = vc.parse().ok();
+            }
+            meta.version_name = extract_attr(rest, "versionName");
+        } else if let Some(rest) = t.strip_prefix("sdkVersion:") {
+            meta.min_sdk = rest.trim().trim_matches('\'').parse().ok();
+        } else if let Some(rest) = t.strip_prefix("targetSdkVersion:") {
+            meta.target_sdk = rest.trim().trim_matches('\'').parse().ok();
+        } else if t.starts_with("application-label:") {
+            meta.label = Some(t.trim_start_matches("application-label:").trim().trim_matches('\'').to_string());
+        } else if t.starts_with("native-code:") {
+            // native-code: 'arm64-v8a' 'armeabi-v7a'
+            for part in t.split_whitespace() {
+                let p = part.trim().trim_matches('\'');
+                if !p.is_empty() && !p.starts_with("native-code") {
+                    meta.abi.push(p.to_string());
+                }
+            }
+        } else if t.starts_with("uses-permission:") {
+            if let Some(p) = extract_attr(t, "name") {
+                meta.permissions.push(p);
+            }
+        }
+    }
+    meta
+}
+
+fn extract_attr(s: &str, key: &str) -> Option<String> {
+    let needle = format!("{}=", key);
+    let idx = s.find(&needle)?;
+    let rest = &s[idx + needle.len()..];
+    let quote = rest.chars().next()?;
+    if quote == '\'' {
+        let end = rest[1..].find('\'')? + 1;
+        Some(rest[1..end].to_string())
+    } else {
+        // unquoted until space
+        Some(rest.split_whitespace().next()?.to_string())
+    }
+}
+
 // --- 6.3/6.4/6.5 application operations ---
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

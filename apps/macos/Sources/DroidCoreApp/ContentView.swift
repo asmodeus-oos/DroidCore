@@ -17,6 +17,8 @@ struct ContentView: View {
                     DevicesView()
                 case .applications:
                     ApplicationsView()
+                case .apkLibrary:
+                    APKLibraryView()
                 default:
                     VStack {
                         Text(selection.title)

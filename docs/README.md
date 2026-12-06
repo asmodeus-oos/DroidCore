@@ -31,6 +31,7 @@
 - [Application inventory](application-inventory.md) — package collection and parsing.
 - [Application list UI](application-list-ui.md) — SwiftUI application browser.
 - [Application operations](application-operations.md) — details, operations, safety.
+- [APK library](apk-library.md) — local APK library and installer.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
