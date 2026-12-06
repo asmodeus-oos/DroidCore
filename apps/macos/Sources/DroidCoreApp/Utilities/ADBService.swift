@@ -93,6 +93,14 @@ struct ADBService {
         }
         return (devices, nil)
     }
+
+    func appCounts(for serial: String) -> (total: Int, user: Int) {
+        let all = run(["-s", serial, "shell", "pm", "list", "packages"])
+        let user = run(["-s", serial, "shell", "pm", "list", "packages", "-3"])
+        let totalCount = all.split(separator: "\n").filter { $0.hasPrefix("package:") }.count
+        let userCount = user.split(separator: "\n").filter { $0.hasPrefix("package:") }.count
+        return (totalCount, userCount)
+    }
 }
 
 private extension String {

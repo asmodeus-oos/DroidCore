@@ -5,33 +5,53 @@ struct OverviewView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Overview").font(.title.bold())
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 180))], spacing: 12) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Overview").font(.title2.bold())
+                HStack(spacing: 8) {
                     metricCard("Devices", value: "\(deviceManager.devices.count)")
-                    metricCard("Applications", value: "0")
-                    metricCard("Processes", value: "0")
-                    metricCard("Network", value: "0")
+                    metricCard("Apps", value: "\(deviceManager.appTotal)")
+                    metricCard("User Apps", value: "\(deviceManager.appUser)")
                 }
                 if let err = deviceManager.errorMessage {
                     Text(err).foregroundStyle(.red).font(.caption)
                 }
-                Text("Recent activity will appear here.")
-                    .foregroundStyle(.secondary)
+                if let device = deviceManager.devices.first(where: { $0.state == .online }) {
+                    GroupBox("Connected Device") {
+                        VStack(alignment: .leading, spacing: 4) {
+                            infoRow("Model", device.model ?? device.serial)
+                            infoRow("Manufacturer", device.manufacturer)
+                            if let info = device.info {
+                                infoRow("Android", info.androidRelease)
+                                infoRow("SDK", info.sdkLevel)
+                                infoRow("Fingerprint", info.buildFingerprint)
+                            }
+                        }
+                    }
+                } else {
+                    Text("No online devices").foregroundStyle(.secondary).font(.caption)
+                }
             }
-            .padding()
+            .padding(12)
         }
         .navigationTitle("Overview")
         .onAppear { Task { await deviceManager.refresh() } }
     }
 
     private func metricCard(_ title: String, value: String) -> some View {
-        VStack {
-            Text(title).font(.headline)
-            Text(value).font(.title2)
+        VStack(spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.title3.bold())
         }
         .frame(maxWidth: .infinity)
-        .padding()
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+        .padding(8)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func infoRow(_ label: String, _ value: String?) -> some View {
+        HStack {
+            Text(label).font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            Text(value ?? "—").font(.caption)
+        }
     }
 }

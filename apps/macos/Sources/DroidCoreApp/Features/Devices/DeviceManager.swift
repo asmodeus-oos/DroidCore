@@ -13,6 +13,8 @@ final class DeviceManager: ObservableObject {
     @Published var selectedDeviceID: UUID?
     @Published var isRefreshing: Bool = false
     @Published var errorMessage: String?
+    @Published var appTotal: Int = 0
+    @Published var appUser: Int = 0
     @Published var autoRefreshEnabled: Bool = true
     @Published var autoRefreshInterval: TimeInterval = 5
 
@@ -61,6 +63,14 @@ final class DeviceManager: ObservableObject {
                 return nd
             }
             errorMessage = result.error
+            if let first = devices.first(where: { $0.state == .online })?.serial {
+                let counts = ADBService.shared.appCounts(for: first)
+                appTotal = counts.total
+                appUser = counts.user
+            } else {
+                appTotal = 0
+                appUser = 0
+            }
             isRefreshing = false
         }
     }
