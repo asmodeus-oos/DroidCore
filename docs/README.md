@@ -41,6 +41,10 @@
 - [Screen control](screen-control.md) — scrcpy and device utilities.
 - [Automation engine](automation-engine.md) — workflows.
 - [Android agent](android-agent.md) — companion agent.
+- [Agent protocol](agent-protocol.md) — desktop/agent protocol.
+- [Security and privacy](security-privacy.md) — security.
+- [Testing and QA](testing-qa.md) — quality.
+- [Release engineering](release-engineering.md) — release.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.

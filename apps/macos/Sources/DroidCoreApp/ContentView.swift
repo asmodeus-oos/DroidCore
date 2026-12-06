@@ -37,6 +37,16 @@ struct ContentView: View {
                     ScreenControlView()
                 case .automation:
                     AutomationView()
+                case .history:
+                    HistoryView()
+                case .reports:
+                    ReportsView()
+                case .settings:
+                    SettingsView()
+                case .agent:
+                    AgentView()
+                case .diagnostics:
+                    DiagnosticsView()
                 default:
                     VStack {
                         Text(selection.title)
