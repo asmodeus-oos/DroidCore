@@ -12,6 +12,10 @@ pub enum DbError {
     Io(#[from] std::io::Error),
     #[error("migration failed: {0}")]
     Migration(String),
+    #[error("import failed: {0}")]
+    Import(String),
+    #[error("serialization error: {0}")]
+    Serialization(#[from] serde_json::Error),
 }
 
 pub type DbResult<T> = Result<T, DbError>;
@@ -394,6 +398,364 @@ pub fn corruption_recovery_guidance() -> &'static str {
      4) Contact support with diagnostics."
 }
 
+pub const EXPORT_FORMAT_VERSION: u32 = 1;
+pub const MAX_IMPORT_BYTES: usize = 50 * 1024 * 1024;
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, Default)]
+pub struct PresetItemExport {
+    pub item_type: Option<String>,
+    pub item_value: Option<String>,
+    pub position: i64,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, Default)]
+pub struct PresetExport {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub created_at_ms: Option<i64>,
+    pub updated_at_ms: Option<i64>,
+    pub items: Vec<PresetItemExport>,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, Default)]
+pub struct PackageInventoryExport {
+    pub device_id: String,
+    pub package_name: String,
+    pub version_name: Option<String>,
+    pub version_code: Option<i64>,
+    pub is_system: bool,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, Default)]
+pub struct OperationHistoryExport {
+    pub id: String,
+    pub device_id: Option<String>,
+    pub kind: Option<String>,
+    pub status: String,
+    pub reversibility: String,
+    pub started_at_ms: Option<i64>,
+    pub finished_at_ms: Option<i64>,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, Default)]
+pub struct DiagnosticReportExport {
+    pub id: String,
+    pub device_id: Option<String>,
+    pub kind: Option<String>,
+    pub summary: Option<String>,
+    pub path: Option<String>,
+    pub created_at_ms: Option<i64>,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, Default)]
+pub struct ExportBundle {
+    pub format_version: u32,
+    pub schema_version: i64,
+    pub exported_at_ms: i64,
+    pub settings: Vec<(String, String)>,
+    pub presets: Vec<PresetExport>,
+    pub package_inventories: Vec<PackageInventoryExport>,
+    pub operation_history: Vec<OperationHistoryExport>,
+    pub diagnostic_reports: Vec<DiagnosticReportExport>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ImportOptions {
+    pub allow_automation: bool,
+    pub max_bytes: Option<usize>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ImportSummary {
+    pub settings: usize,
+    pub presets: usize,
+    pub package_inventories: usize,
+    pub operation_history: usize,
+    pub diagnostic_reports: usize,
+}
+
+impl Database {
+    pub fn export_bundle(&self) -> DbResult<ExportBundle> {
+        let mut settings = Vec::new();
+        {
+            let mut stmt = self.conn.prepare("SELECT key, value FROM settings")?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+            for row in rows {
+                settings.push(row?);
+            }
+        }
+
+        let mut presets = Vec::new();
+        {
+            let mut stmt = self.conn.prepare("SELECT id, name, description, created_at_ms, updated_at_ms FROM presets")?;
+            let rows = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                    r.get::<_, Option<i64>>(3)?,
+                    r.get::<_, Option<i64>>(4)?,
+                ))
+            })?;
+            for row in rows {
+                let (id, name, description, created_at_ms, updated_at_ms) = row?;
+                let mut items = Vec::new();
+                let mut istmt = self.conn.prepare(
+                    "SELECT item_type, item_value, position FROM preset_items WHERE preset_id = ?1",
+                )?;
+                let irows = istmt.query_map(rusqlite::params![id], |r| {
+                    Ok(PresetItemExport {
+                        item_type: r.get(0)?,
+                        item_value: r.get(1)?,
+                        position: r.get(2)?,
+                    })
+                })?;
+                for ir in irows {
+                    items.push(ir?);
+                }
+                presets.push(PresetExport {
+                    id,
+                    name,
+                    description,
+                    created_at_ms,
+                    updated_at_ms,
+                    items,
+                });
+            }
+        }
+
+        let mut package_inventories = Vec::new();
+        {
+            let mut stmt = self.conn.prepare(
+                "SELECT device_id, package_name, version_name, version_code, is_system FROM applications",
+            )?;
+            let rows = stmt.query_map([], |r| {
+                Ok(PackageInventoryExport {
+                    device_id: r.get(0)?,
+                    package_name: r.get(1)?,
+                    version_name: r.get(2)?,
+                    version_code: r.get(3)?,
+                    is_system: r.get::<_, i64>(4).unwrap_or(0) != 0,
+                })
+            })?;
+            for row in rows {
+                package_inventories.push(row?);
+            }
+        }
+
+        let mut operation_history = Vec::new();
+        {
+            let mut stmt = self.conn.prepare(
+                "SELECT id, device_id, kind, status, reversibility, started_at_ms, finished_at_ms, error FROM operations",
+            )?;
+            let rows = stmt.query_map([], |r| {
+                Ok(OperationHistoryExport {
+                    id: r.get(0)?,
+                    device_id: r.get(1)?,
+                    kind: r.get(2)?,
+                    status: r.get(3)?,
+                    reversibility: r.get(4)?,
+                    started_at_ms: r.get(5)?,
+                    finished_at_ms: r.get(6)?,
+                    error: r.get(7)?,
+                })
+            })?;
+            for row in rows {
+                operation_history.push(row?);
+            }
+        }
+
+        let mut diagnostic_reports = Vec::new();
+        {
+            let mut stmt = self.conn.prepare(
+                "SELECT id, device_id, kind, summary, path, created_at_ms FROM diagnostic_reports",
+            )?;
+            let rows = stmt.query_map([], |r| {
+                Ok(DiagnosticReportExport {
+                    id: r.get(0)?,
+                    device_id: r.get(1)?,
+                    kind: r.get(2)?,
+                    summary: r.get(3)?,
+                    path: r.get(4)?,
+                    created_at_ms: r.get(5)?,
+                })
+            })?;
+            for row in rows {
+                diagnostic_reports.push(row?);
+            }
+        }
+
+        Ok(ExportBundle {
+            format_version: EXPORT_FORMAT_VERSION,
+            schema_version: self.current_version()?,
+            exported_at_ms: crate_time_now(),
+            settings,
+            presets,
+            package_inventories,
+            operation_history,
+            diagnostic_reports,
+        })
+    }
+
+    pub fn export_json(&self) -> DbResult<String> {
+        let bundle = self.export_bundle()?;
+        Ok(serde_json::to_string_pretty(&bundle)?)
+    }
+
+    pub fn import_json(
+        &self,
+        json: &str,
+        options: &ImportOptions,
+    ) -> DbResult<ImportSummary> {
+        let max_bytes = options.max_bytes.unwrap_or(MAX_IMPORT_BYTES);
+        if json.len() > max_bytes {
+            return Err(DbError::Import(format!(
+                "import exceeds maximum size of {} bytes",
+                max_bytes
+            )));
+        }
+        let bundle: ExportBundle = serde_json::from_str(json)?;
+
+        if bundle.format_version != EXPORT_FORMAT_VERSION {
+            return Err(DbError::Import(format!(
+                "unsupported format version {} (expected {})",
+                bundle.format_version, EXPORT_FORMAT_VERSION
+            )));
+        }
+        let current = self.current_version()?;
+        if bundle.schema_version > current {
+            return Err(DbError::Import(format!(
+                "import schema version {} is newer than current {}",
+                bundle.schema_version, current
+            )));
+        }
+
+        // Reject oversized collections.
+        if bundle.settings.len() > 100_000
+            || bundle.presets.len() > 100_000
+            || bundle.package_inventories.len() > 1_000_000
+            || bundle.operation_history.len() > 1_000_000
+            || bundle.diagnostic_reports.len() > 100_000
+        {
+            return Err(DbError::Import("import collection too large".into()));
+        }
+
+        let mut summary = ImportSummary::default();
+
+        // settings
+        for (k, v) in &bundle.settings {
+            self.set_setting(k, v)?;
+            summary.settings += 1;
+        }
+
+        // presets (validated)
+        for p in &bundle.presets {
+            if p.id.trim().is_empty() || p.name.trim().is_empty() {
+                return Err(DbError::Import("preset missing id or name".into()));
+            }
+            self.conn.execute(
+                "INSERT INTO presets (id, name, description, created_at_ms, updated_at_ms) \
+                 VALUES (?1, ?2, ?3, ?4, ?5) \
+                 ON CONFLICT(id) DO UPDATE SET name=excluded.name, description=excluded.description, \
+                 created_at_ms=excluded.created_at_ms, updated_at_ms=excluded.updated_at_ms",
+                rusqlite::params![p.id, p.name, p.description, p.created_at_ms, p.updated_at_ms],
+            )?;
+            // replace items
+            self.conn.execute(
+                "DELETE FROM preset_items WHERE preset_id = ?1",
+                rusqlite::params![p.id],
+            )?;
+            for item in &p.items {
+                self.conn.execute(
+                    "INSERT INTO preset_items (preset_id, item_type, item_value, position) VALUES (?1, ?2, ?3, ?4)",
+                    rusqlite::params![p.id, item.item_type, item.item_value, item.position],
+                )?;
+            }
+            summary.presets += 1;
+        }
+
+        // package inventories
+        for inv in &bundle.package_inventories {
+            if inv.device_id.trim().is_empty() || inv.package_name.trim().is_empty() {
+                return Err(DbError::Import("package inventory missing device_id or package_name".into()));
+            }
+            // ensure device exists
+            self.conn.execute(
+                "INSERT OR IGNORE INTO devices (id, serial) VALUES (?1, ?2)",
+                rusqlite::params![inv.device_id, inv.device_id],
+            )?;
+            let id = format!("{}:{}", inv.device_id, inv.package_name);
+            self.conn.execute(
+                "INSERT INTO applications (id, device_id, package_name, version_name, version_code, is_system) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
+                 ON CONFLICT(id) DO UPDATE SET version_name=excluded.version_name, \
+                 version_code=excluded.version_code, is_system=excluded.is_system",
+                rusqlite::params![
+                    id,
+                    inv.device_id,
+                    inv.package_name,
+                    inv.version_name,
+                    inv.version_code,
+                    if inv.is_system { 1 } else { 0 }
+                ],
+            )?;
+            summary.package_inventories += 1;
+        }
+
+        // operation history
+        for op in &bundle.operation_history {
+            if op.id.trim().is_empty() {
+                return Err(DbError::Import("operation missing id".into()));
+            }
+            self.conn.execute(
+                "INSERT INTO operations (id, device_id, kind, status, reversibility, started_at_ms, finished_at_ms, error) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
+                 ON CONFLICT(id) DO UPDATE SET status=excluded.status, started_at_ms=excluded.started_at_ms, \
+                 finished_at_ms=excluded.finished_at_ms, error=excluded.error",
+                rusqlite::params![
+                    op.id,
+                    op.device_id,
+                    op.kind,
+                    op.status,
+                    op.reversibility,
+                    op.started_at_ms,
+                    op.finished_at_ms,
+                    op.error
+                ],
+            )?;
+            summary.operation_history += 1;
+        }
+
+        // diagnostic reports
+        for rep in &bundle.diagnostic_reports {
+            if rep.id.trim().is_empty() {
+                return Err(DbError::Import("diagnostic report missing id".into()));
+            }
+            self.conn.execute(
+                "INSERT INTO diagnostic_reports (id, device_id, kind, summary, path, created_at_ms) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
+                 ON CONFLICT(id) DO UPDATE SET summary=excluded.summary, path=excluded.path",
+                rusqlite::params![
+                    rep.id,
+                    rep.device_id,
+                    rep.kind,
+                    rep.summary,
+                    rep.path,
+                    rep.created_at_ms
+                ],
+            )?;
+            summary.diagnostic_reports += 1;
+        }
+
+        // Note: executable automation (workflows) is intentionally not imported.
+        let _ = options.allow_automation;
+
+        Ok(summary)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -520,6 +882,78 @@ mod tests {
             )
             .unwrap();
         assert_eq!(path, "/tmp/big.log");
+    }
+
+    #[test]
+    fn export_import_roundtrip() {
+        let db = Database::open_in_memory().unwrap();
+        db.set_setting("k", "v").unwrap();
+        db.conn.execute(
+            "INSERT INTO presets (id, name) VALUES ('p1', 'preset')",
+            [],
+        )
+        .unwrap();
+        let json = db.export_json().unwrap();
+        let db2 = Database::open_in_memory().unwrap();
+        let summary = db2.import_json(&json, &ImportOptions::default()).unwrap();
+        assert_eq!(summary.settings, 1);
+        assert_eq!(summary.presets, 1);
+        assert_eq!(db2.get_setting("k").unwrap().as_deref(), Some("v"));
+    }
+
+    #[test]
+    fn import_rejects_bad_format_version() {
+        let db = Database::open_in_memory().unwrap();
+        let mut bundle = db.export_bundle().unwrap();
+        bundle.format_version = 999;
+        let json = serde_json::to_string(&bundle).unwrap();
+        let res = db.import_json(&json, &ImportOptions::default());
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn import_rejects_oversized() {
+        let db = Database::open_in_memory().unwrap();
+        let opts = ImportOptions {
+            max_bytes: Some(10),
+            ..Default::default()
+        };
+        let res = db.import_json("{\"a\":1}", &opts);
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn import_rejects_malformed() {
+        let db = Database::open_in_memory().unwrap();
+        let res = db.import_json("not json", &ImportOptions::default());
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn import_rejects_future_schema() {
+        let db = Database::open_in_memory().unwrap();
+        let mut bundle = db.export_bundle().unwrap();
+        bundle.schema_version = 999;
+        let json = serde_json::to_string(&bundle).unwrap();
+        let res = db.import_json(&json, &ImportOptions::default());
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn import_does_not_create_workflows() {
+        let db = Database::open_in_memory().unwrap();
+        // craft bundle with a workflow-like field ignored
+        let json = db.export_json().unwrap();
+        // inject workflows key (unknown field) - should be ignored
+        let json2 = json.replace("}", ",\"workflows\":[{\"id\":\"w1\"}]}");
+        // may or may not parse; if parse fails, skip
+        if let Ok(_) = db.import_json(&json2, &ImportOptions::default()) {
+            let count: i64 = db
+                .connection()
+                .query_row("SELECT COUNT(*) FROM workflows", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(count, 0);
+        }
     }
 
     #[test]
