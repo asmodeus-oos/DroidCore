@@ -13,6 +13,8 @@ object KeystoreHelper {
     private const val KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "droidcore_agent_key"
 
+    private const val IDENTITY_ALIAS = "droidcore_identity_key"
+
     fun ensureKey() {
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         if (!ks.containsAlias(KEY_ALIAS)) {
@@ -30,6 +32,24 @@ object KeystoreHelper {
                     .build()
             )
             gen.generateKey()
+        }
+    }
+
+    fun ensureIdentityKey() {
+        val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+        if (!ks.containsAlias(IDENTITY_ALIAS)) {
+            val gen = java.security.KeyPairGenerator.getInstance(
+                KeyProperties.KEY_ALGORITHM_EC, KEYSTORE
+            )
+            gen.initialize(
+                KeyGenParameterSpec.Builder(
+                    IDENTITY_ALIAS,
+                    KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
+                )
+                    .setDigests(KeyProperties.DIGEST_SHA256)
+                    .build()
+            )
+            gen.generateKeyPair()
         }
     }
 }
