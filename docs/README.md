@@ -27,6 +27,7 @@
   integrity.
 - [Database schema](database-schema.md) — required tables for local state.
 - [Database indexing](database-indexing.md) — indexes, retention, maintenance.
+- [Database import/export](database-import-export.md) — versioned backup/restore.
 - [Product boundaries](product-boundaries.md) — platform support, scope,
   priorities, glossary.
 - [Architecture decisions (ADRs)](decisions/) — recorded design decisions.
