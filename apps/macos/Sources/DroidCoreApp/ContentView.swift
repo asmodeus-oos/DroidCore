@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var selection: Route? = .overview
+    @State private var showCommandPalette = false
+    @State private var searchText = ""
 
     var body: some View {
         NavigationSplitView {
@@ -60,6 +62,23 @@ struct ContentView: View {
                 Text("Select a section")
                     .foregroundStyle(.secondary)
             }
+        }
+        .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Button("Command-K") { showCommandPalette = true }
+                    .keyboardShortcut("k", modifiers: .command)
+            }
+        }
+        .sheet(isPresented: $showCommandPalette) {
+            VStack {
+                Text("Command Palette").font(.title2.bold())
+                TextField("Search commands", text: $searchText).textFieldStyle(.roundedBorder)
+                List(Route.allCases.filter { searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText) }) { route in
+                    Button(route.title) { selection = route; showCommandPalette = false }
+                }
+            }
+            .padding()
+            .frame(width: 400, height: 300)
         }
     }
 }
