@@ -1,12 +1,16 @@
 //! adb-engine: ADB lifecycle and transport.
 
 pub mod diagnostics;
+pub mod discovery;
 pub mod integrity;
 pub mod locator;
 pub mod server;
 pub mod version;
 
 pub use diagnostics::AdbDiagnostics;
+pub use discovery::{
+    parse_devices_output, DeviceInventory, DeviceState, DiscoveredDevice, DiscoveredTransport,
+};
 pub use integrity::{verify, IntegrityResult, PINNED_VERSION};
 pub use locator::{locate, AdbLocation, AdbSource};
 pub use server::{AdbServer, ServerState};
