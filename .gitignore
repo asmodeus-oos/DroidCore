@@ -11,7 +11,7 @@ Cargo.lock
 # Android
 .gradle
 .kotlin
-/local.properties
+local.properties
 /.idea
 **/build/
 /captures
