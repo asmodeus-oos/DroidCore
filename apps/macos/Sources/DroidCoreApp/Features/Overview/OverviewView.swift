@@ -6,45 +6,29 @@ struct OverviewView: View {
     @State private var timer: Timer?
 
     var body: some View {
-        HStack(spacing: 8) {
-            // Left column: metrics + device info
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Overview").font(.subheadline.weight(.semibold))
-                HStack(spacing: 6) {
-                    metricCard("Devices", value: "\(deviceManager.devices.count)")
-                    metricCard("Apps", value: "\(deviceManager.appTotal)")
-                    metricCard("User", value: "\(deviceManager.appUser)")
-                    metricCard("System", value: "\(deviceManager.appSystem)")
-                }
-                if let err = deviceManager.errorMessage {
-                    Text(err).foregroundStyle(.red).font(.caption2)
-                }
-                if let device = deviceManager.devices.first(where: { $0.state == .online }) {
-                    GroupBox("Device") {
-                        VStack(alignment: .leading, spacing: 2) {
-                            infoRow("Model", device.model ?? device.serial)
-                            infoRow("Mfr", device.manufacturer)
-                            if let info = device.info {
-                                infoRow("Android", info.androidRelease)
-                                infoRow("SDK", info.sdkLevel)
-                            }
-                        }
+        GeometryReader { geo in
+            let wide = geo.size.width >= 560
+            Group {
+                if wide {
+                    HStack(alignment: .top, spacing: 10) {
+                        leftColumn
+                            .frame(maxWidth: 320)
+                        phoneColumn
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 } else {
-                    Text("No online devices").foregroundStyle(.secondary).font(.caption2)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) {
+                            metricsGrid
+                            deviceBox
+                            phoneColumn
+                        }
+                        .padding(6)
+                    }
                 }
-                Spacer(minLength: 0)
             }
-            .frame(maxWidth: 260)
-
-            // Right: live phone screen
-            VStack(spacing: 4) {
-                Text("Live Screen").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                phoneFrame
-            }
-            .frame(maxWidth: .infinity)
+            .padding(6)
         }
-        .padding(6)
         .navigationTitle("Overview")
         .onAppear {
             Task { await deviceManager.refresh() }
@@ -55,6 +39,53 @@ struct OverviewView: View {
         .onDisappear {
             timer?.invalidate()
             timer = nil
+        }
+    }
+
+    private var leftColumn: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Overview").font(.subheadline.weight(.semibold))
+            metricsGrid
+            if let err = deviceManager.errorMessage {
+                Text(err).foregroundStyle(.red).font(.caption2)
+            }
+            deviceBox
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var metricsGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 6)], spacing: 6) {
+            metricCard("Devices", value: "\(deviceManager.devices.count)")
+            metricCard("Apps", value: "\(deviceManager.appTotal)")
+            metricCard("User", value: "\(deviceManager.appUser)")
+            metricCard("System", value: "\(deviceManager.appSystem)")
+        }
+    }
+
+    private var deviceBox: some View {
+        Group {
+            if let device = deviceManager.devices.first(where: { $0.state == .online }) {
+                GroupBox("Device") {
+                    VStack(alignment: .leading, spacing: 2) {
+                        infoRow("Model", device.model ?? device.serial)
+                        infoRow("Mfr", device.manufacturer)
+                        if let info = device.info {
+                            infoRow("Android", info.androidRelease)
+                            infoRow("SDK", info.sdkLevel)
+                        }
+                    }
+                }
+            } else {
+                Text("No online devices").foregroundStyle(.secondary).font(.caption2)
+            }
+        }
+    }
+
+    private var phoneColumn: some View {
+        VStack(spacing: 4) {
+            Text("Live Screen").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            phoneFrame
         }
     }
 
@@ -75,7 +106,8 @@ struct OverviewView: View {
                 }
             }
         }
-        .frame(maxWidth: 220, maxHeight: 460)
+        .aspectRatio(0.46, contentMode: .fit)
+        .frame(maxWidth: 320, maxHeight: .infinity)
     }
 
     private func metricCard(_ title: String, value: String) -> some View {
