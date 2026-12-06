@@ -8,3 +8,4 @@ name = "permission_engine"
 path = "src/lib.rs"
 
 [dependencies]
+serde = { workspace = true, features = ["derive"] }

@@ -21,6 +21,8 @@ struct ContentView: View {
                     APKLibraryView()
                 case .debloat:
                     DebloatView()
+                case .permissions:
+                    PermissionsView()
                 default:
                     VStack {
                         Text(selection.title)
